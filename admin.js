@@ -9,7 +9,8 @@
 
   const MENU = [['dashboard', 'ダッシュボード'], ['members', 'メンバー管理'], ['generations', '期生管理'], ['units', 'ユニット管理'],
     ['projects', '選抜・企画管理'], ['news', 'NEWS管理'], ['schedules', 'SCHEDULE管理'], ['blogs', 'BLOG管理'],
-    ['discography', 'DISCOGRAPHY管理'], ['history', 'HISTORY管理'], ['settings', 'サイト設定']];
+    ['discography', 'DISCOGRAPHY管理'], ['history', 'HISTORY管理'], ['history_categories', '年表カテゴリー管理'], ['settings', 'サイト設定']];
+  const normCat = (n) => String(n).normalize('NFKC').replace(/\s+/g, ' ').trim();
   const MBTI = ['', 'INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
   const dateDesc = (k) => (a, b) => (b[k] || '').localeCompare(a[k] || '');
   const pdateDesc = (k) => (a, b) => {
@@ -285,10 +286,25 @@
         { k: 'event_date', l: '日付', t: 'pdate', req: true, help: '年だけ・年月だけでも登録できます。入力していない月や日は補われません' },
         { k: 'description', l: '説明', t: 'textarea' },
         { k: 'photo', l: '写真', t: 'image' },
-        { k: 'category', l: 'イベントカテゴリー', t: 'text', list: () => histCats(), help: '例：事務所、ライブ、受賞など。自由に入力できます' },
+        { k: 'category_id', l: 'イベントカテゴリー', t: 'hcat', help: '登録済みのカテゴリーから選びます。増やす・名前を変えるのは「年表カテゴリー管理」で行います' },
         { k: 'published', l: '表示設定', t: 'bool', text: '年表に表示する' }
       ],
       defaults: () => ({ event_date_prec: 'ymd' })
+    },
+
+    history_categories: {
+      title: '年表カテゴリー', table: 'history_categories', arrows: true, sort: HK.byOrder,
+      label: (r) => r.name,
+      sub: (r) => `年表イベント ${DB.history_events.filter((h) => h.category_id === r.id).length}件`,
+      confirmDelete: (r) => `カテゴリー「${r.name}」を削除します。\nこのカテゴリーの年表イベント（${DB.history_events.filter((h) => h.category_id === r.id).length}件）は削除されず、「未分類」になります。\n\nよろしいですか？`,
+      fields: [{ k: 'name', l: 'カテゴリー名', t: 'text', req: true, help: '同じ名前は登録できません（全角・半角、英字の大文字・小文字、余分な空白は同じものとして扱います）' }],
+      validate(v, root, errs, cur) {
+        if (!v.name) return;
+        v.name = normCat(v.name);
+        const key = v.name.toLowerCase();
+        if (DB.history_categories.some((c) => c.id !== cur && normCat(c.name).toLowerCase() === key)) errs.push(`「${v.name}」はすでに登録されています`);
+        if (!cur) v.sort_order = DB.history_categories.reduce((m, c) => Math.max(m, c.sort_order || 0), 0) + 10;
+      }
     },
 
     settings: {
@@ -305,8 +321,7 @@
       ]
     }
   };
-  const histCats = () => [...new Set(['事務所', 'グループ', 'ライブ', '受賞', ...DB.history_events.map((h) => h.category).filter(Boolean)])];
-
+  
   function memberChecks(sel, cls) {
     return DB.members.slice().sort(HK.byOrder).map((m) => `<label class="chk" data-name="${esc((m.stage_name + ' ' + (m.reading || '')).toLowerCase())}">
       <input type="checkbox" class="${cls}" value="${m.id}"${sel.has(m.id) ? ' checked' : ''}><span>${esc(m.stage_name)}</span><small class="muted">${esc(HK.groupLabel(DB, m))}</small></label>`).join('')
@@ -378,6 +393,12 @@
         const gens = DB.generations.slice().sort(HK.byOrder);
         return `<div class="fld" id="genwrap"><label>${lab}<select data-k="${f.k}"><option value="">選択してください</option>
           ${gens.map((g) => `<option value="${g.id}"${g.id === v ? ' selected' : ''}>${esc(g.group_name)} ${esc(g.name)}</option>`).join('')}</select></label>${help}</div>`;
+      }
+      case 'hcat': {
+        const cs = DB.history_categories.slice().sort(HK.byOrder);
+        return `<label class="fld">${lab}<select data-k="${f.k}"><option value="">未分類</option>
+          ${cs.map((c) => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${help}
+          <a href="#/history_categories/new" style="color:var(--accent);font-size:13px">＋ カテゴリーを追加する</a></label>`;
       }
       case 'tags': {
         const cur = new Set(DB.member_personality_tags.filter((x) => x.member_id === rec.id).map((x) => x.tag_id));
@@ -467,6 +488,7 @@
   const friendly = (e) => {
     const m = (e && e.message) || String(e);
     if (e && e.code === '23503') return 'この項目には関連するデータがあるため、削除できません。先に関連データを外してください。';
+    if (e && e.code === '23505') return '同じ名前がすでに登録されています。';
     return m;
   };
   const reload = async () => { DB = await HK.loadAll(); };
@@ -520,7 +542,7 @@
     app.querySelector('#save').onclick = async (ev) => {
       const btn = ev.target;
       const { vals, errs } = collect(app.querySelector('#form'), ent.fields);
-      if (ent.validate) ent.validate(vals, app, errs);
+      if (ent.validate) ent.validate(vals, app, errs, cur);
       if (errs.length) { toast(errs[0], true); return; }
       if (ent.confirmSave) { const msg = ent.confirmSave(cur, app); if (msg && !confirm(msg)) return; }
       btn.disabled = true; btn.textContent = '保存中…';
@@ -582,11 +604,12 @@
     const { events, missing } = HK.buildHistory(DB, { all: true });
     const list = events.slice().reverse();
     app.innerHTML = `<div class="bar"><h1>HISTORY管理</h1><a class="btn primary" href="#/history_events/new">＋ 手動で追加</a></div>
+      <p><a class="btn sm" href="#/history_categories">年表カテゴリーを管理</a></p>
       <p class="help">年表は「自動」と「手動」を合わせて表示されます。「自動」は元データ（期生・ユニット・作品など）から作られるため、日付やタイトルを変えるには元データを編集してください。</p>
       ${missing.length ? `<div class="warn"><b>日付が未入力のため、年表に出ていない項目</b><br>${missing.map((m) => `<a href="${m.edit}" style="color:var(--accent)">${esc(m.title)}（${esc(m.src)}）</a>`).join('<br>')}</div>` : ''}
       ${list.length ? list.map((e) => `<div class="tl-row"><div class="d">${esc(HK.fmtDate(e.date, e.prec))}</div>
         <div class="grow" style="flex:1;min-width:0"><div class="nm" style="font-weight:600">${esc(e.title)}${e.kind === 'auto' ? '<span class="badge">自動</span>' : '<span class="badge">手動</span>'}${e.hidden ? '<span class="badge off">非掲載</span>' : ''}</div>
-        <small class="muted">${e.kind === 'auto' ? '元データ：' + esc(e.src) : esc(e.category || '')}</small></div>
+        <small class="muted">${e.kind === 'auto' ? '元データ：' + esc(e.src) : esc(e.category || '未分類')}</small></div>
         <a class="btn sm" href="${e.edit}">${e.kind === 'auto' ? '元データを編集' : '編集'}</a></div>`).join('')
         : '<p class="muted">年表に載る項目がまだありません。期生のデビュー日・ユニットの結成日などを登録すると自動で載ります。</p>'}`;
   }

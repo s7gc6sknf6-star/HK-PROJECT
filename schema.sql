@@ -149,6 +149,51 @@ create table if not exists discography (
   created_at timestamptz default now()
 );
 
+create table if not exists history_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  sort_order int default 0,
+  created_at timestamptz default now()
+);
+-- 表記揺れ防止：大文字・小文字の違いだけの同名も登録できない
+create unique index if not exists history_categories_name_uniq on history_categories (lower(name));
+
+-- 表記揺れ防止：画面側（admin.js の normCat）と同じ正規化を、データベース側でも必ず適用する
+--   1) NFKC正規化（全角英数→半角など）  2) 連続する空白を1つに  3) 前後の空白を除去
+--   （大文字・小文字の区別なし、は上のユニーク制約が担当）
+create or replace function normalize_cat_name(t text) returns text
+language sql immutable as $$
+  select btrim(regexp_replace(normalize(t, NFKC), '\s+', ' ', 'g'))
+$$;
+
+create or replace function history_categories_normalize() returns trigger
+language plpgsql as $$
+begin
+  new.name := normalize_cat_name(new.name);
+  if new.name is null or new.name = '' then
+    raise exception 'カテゴリー名が空です';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists history_categories_normalize on history_categories;
+create trigger history_categories_normalize
+  before insert or update of name on history_categories
+  for each row execute function history_categories_normalize();
+
+-- すでに登録済みの名前にも正規化を適用（衝突する行は、そのまま残します）
+do $$
+declare r record;
+begin
+  for r in select id from history_categories loop
+    begin
+      update history_categories set name = name where id = r.id;
+    exception when unique_violation then
+      raise notice '名前が重複するため正規化をスキップ: %', r.id;
+    end;
+  end loop;
+end $$;
+
 create table if not exists history_events (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -159,6 +204,26 @@ create table if not exists history_events (
   published boolean default true,
   created_at timestamptz default now()
 );
+
+-- 年表カテゴリーの連携（既存データは消さず、列を足すだけ）
+alter table history_events add column if not exists category_id uuid references history_categories(id) on delete set null;
+alter table site_settings add column if not exists history_cat_migrated boolean default false;
+
+-- 以前の自由入力カテゴリーを、カテゴリー管理へ1回だけ引き継ぎます（2回目以降は何もしません）
+do $$
+begin
+  if not coalesce((select history_cat_migrated from site_settings where id = 1), false) then
+    insert into history_categories (name, sort_order)
+      select distinct normalize_cat_name(category), 0 from history_events
+       where category is not null and normalize_cat_name(category) <> ''
+      on conflict do nothing;
+    update history_events e set category_id = c.id
+      from history_categories c
+     where e.category_id is null and e.category is not null
+       and lower(c.name) = lower(normalize_cat_name(e.category));
+    update site_settings set history_cat_migrated = true where id = 1;
+  end if;
+end $$;
 
 -- 期生の初期データ（期生がまだ1件もない場合だけ登録します）
 insert into generations (name, group_name, sort_order)
@@ -173,7 +238,7 @@ begin
   foreach t in array array[
     'site_settings','generations','personality_tags','members','member_personality_tags',
     'units','unit_memberships','projects','project_categories','project_participations',
-    'news','schedules','blogs','discography','history_events'
+    'news','schedules','blogs','discography','history_categories','history_events'
   ] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists "open_all" on %I', t);

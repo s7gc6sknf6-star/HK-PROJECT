@@ -64,3 +64,25 @@ h2 { font-size: 16px; margin: 26px 0 8px; }
 .setup label { display: block; margin: 14px 0; font-size: 13px; color: var(--sub); }
 .setup input { display: block; width: 100%; margin-top: 4px; padding: 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 6px; }
 .err { background: #fdecea; color: #a33; padding: 14px; border-radius: 8px; margin: 16px 0; font-size: 14px; }
+
+/* ===== 公開画面とデザインをそろえる（操作性はそのまま） ===== */
+:root { --en: "Italiana", "Cormorant Garamond", "Times New Roman", serif; --mincho: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }
+body { font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; font-weight: 400; letter-spacing: .03em; }
+header.top { background: #fff; color: var(--accent); border-bottom: 1px solid var(--accent); }
+header.top b { font-family: var(--en); font-weight: 400; font-size: 22px; letter-spacing: .2em; }
+header.top button { background: none; color: var(--accent); border: 1px solid var(--accent); border-radius: 0; font-family: var(--en); letter-spacing: .2em; font-size: 14px; transition: background .3s, color .3s; }
+header.top button:active { background: var(--accent); color: #fff; }
+nav.drawer { background: var(--accent); top: 52px; }
+nav.drawer a { color: #fff; border-bottom: 1px solid rgba(255,255,255,.25); letter-spacing: .12em; font-family: var(--mincho); transition: padding-left .3s; }
+nav.drawer a:active { padding-left: 28px; }
+nav.drawer a.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 500; }
+h1 { font-family: var(--mincho); font-weight: 500; letter-spacing: .1em; color: var(--accent); }
+h2 { font-family: var(--mincho); font-weight: 500; letter-spacing: .08em; }
+.btn { border-radius: 0; letter-spacing: .1em; transition: transform .2s, opacity .2s; }
+.btn:active { transform: scale(.97); }
+.row, .card, .stats a, .cat { border-radius: 0; }
+.stats b { font-family: var(--en); font-weight: 400; letter-spacing: .08em; }
+.fld input[type=text], .fld input:not([type]), .fld input[type=number], .fld input[type=date], .fld input[type=datetime-local], .fld input[type=url], .fld select, .fld textarea, .filter { border-radius: 0; }
+main { animation: adminIn .5s ease both; }
+@keyframes adminIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { main { animation: none; } }

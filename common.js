@@ -5,7 +5,7 @@
   HK.TABLES = [
     'site_settings', 'generations', 'personality_tags', 'members', 'member_personality_tags',
     'units', 'unit_memberships', 'projects', 'project_categories', 'project_participations',
-    'news', 'schedules', 'blogs', 'discography', 'history_events'
+    'news', 'schedules', 'blogs', 'discography', 'history_categories', 'history_events'
   ];
 
   /* ---------- 文字の安全処理 ---------- */
@@ -185,7 +185,8 @@
 
     DB.history_events.filter(ok).forEach((h) => add({
       kind: 'manual', src: 'HISTORY管理', date: h.event_date, prec: h.event_date_prec || 'ymd',
-      title: h.title, category: h.category || '', photo: h.photo, desc: h.description || '',
+      title: h.title, category: ((DB.history_categories || []).find((c) => c.id === h.category_id) || {}).name || '',
+      photo: h.photo, desc: h.description || '',
       edit: '#/history_events/edit/' + h.id, hidden: h.published === false
     }));
 

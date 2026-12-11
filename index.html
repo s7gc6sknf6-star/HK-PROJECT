@@ -4,30 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#D97959">
 <title>HK PROJECT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:wght@300;400&family=Zen+Old+Mincho:wght@400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script>
+(function () {
+  var d = document.documentElement; d.className += ' js';
+  var c = window.HK_CONFIG || {}, m = c.OPENING || 'session', show = false;
+  if (m === 'always') show = true;
+  else if (m === 'session') { try { show = !sessionStorage.getItem('hk_opened'); sessionStorage.setItem('hk_opened', '1'); } catch (e) { show = true; } }
+  if (show) d.className += ' opening-on';
+})();
+</script>
 </head>
 <body>
+<div id="opening" aria-hidden="true">
+  <div>
+    <div class="op-logo" id="opLogo">HK PROJECT</div>
+    <div class="op-line"></div>
+    <div class="op-sub">OFFICIAL WEB SITE</div>
+  </div>
+</div>
 <header class="site">
   <div class="wrap bar">
     <a class="logo" href="#/" id="logo">HK PROJECT</a>
-    <button class="menu-btn" id="menuBtn" aria-label="メニュー">MENU</button>
+    <button class="burger" id="menuBtn" aria-label="メニュー" aria-expanded="false"><span class="bars"><i></i><i></i><i></i></span><em>MENU</em></button>
   </div>
-  <nav class="main" id="nav"><div class="wrap">
-    <a href="#/news" data-r="news">NEWS</a>
-    <a href="#/members" data-r="members">MEMBER</a>
-    <a href="#/units" data-r="units">UNIT</a>
-    <a href="#/projects" data-r="projects">PROJECT</a>
-    <a href="#/schedule" data-r="schedule">SCHEDULE</a>
-    <a href="#/blog" data-r="blog">BLOG</a>
-    <a href="#/discography" data-r="discography">DISCOGRAPHY</a>
-    <a href="#/history" data-r="history">HISTORY</a>
-    <a href="#/profile" data-r="profile">PROFILE</a>
-  </div></nav>
 </header>
-<main><div class="wrap" id="app"><p class="empty">読み込み中…</p></div></main>
-<footer class="site" id="foot">© HK PROJECT</footer>
-<script src="config.js"></script>
+<nav class="menu" id="nav" aria-label="メインメニュー"><ul>
+  <li style="--i:0"><a href="#/" data-r="home"><b>HOME</b><span>ホーム</span></a></li>
+  <li style="--i:1"><a href="#/news" data-r="news"><b>NEWS</b><span>ニュース</span></a></li>
+  <li style="--i:2"><a href="#/members" data-r="members"><b>MEMBER</b><span>メンバー</span></a></li>
+  <li style="--i:3"><a href="#/units" data-r="units"><b>UNIT</b><span>ユニット</span></a></li>
+  <li style="--i:4"><a href="#/projects" data-r="projects"><b>PROJECT</b><span>選抜・企画</span></a></li>
+  <li style="--i:5"><a href="#/schedule" data-r="schedule"><b>SCHEDULE</b><span>スケジュール</span></a></li>
+  <li style="--i:6"><a href="#/blog" data-r="blog"><b>BLOG</b><span>ブログ</span></a></li>
+  <li style="--i:7"><a href="#/discography" data-r="discography"><b>DISCOGRAPHY</b><span>作品</span></a></li>
+  <li style="--i:8"><a href="#/history" data-r="history"><b>HISTORY</b><span>沿革・年表</span></a></li>
+  <li style="--i:9"><a href="#/profile" data-r="profile"><b>PROFILE</b><span>事務所紹介</span></a></li>
+</ul></nav>
+<main><div id="app"><div class="wrap"><p class="empty">読み込み中…</p></div></div></main>
+<footer class="site" id="foot"></footer>
+<button id="toTop" aria-label="ページの先頭へ"></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="common.js"></script>
 <script src="view.js"></script>
