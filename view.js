@@ -143,7 +143,6 @@
     const groupHtml = m.group_name === 'HK STARS' && g
       ? `<a href="#/generation/${g.id}" style="color:var(--accent)">HK STARS ${esc(g.name)}</a>` : esc(HK.groupLabel(DB, m));
     const dl = [
-      ['芸名の読み', esc(m.reading)],
       ['所属', groupHtml],
       ['生年月日', m.birth_date ? esc(HK.fmtDate(m.birth_date, 'ymd')) : ''],
       ['年齢', age != null ? age + '歳' : ''],
@@ -155,7 +154,9 @@
       ['好きなもの', esc(m.likes)], ['嫌いなもの', esc(m.dislikes)],
       ['好きな食べ物', esc(m.fav_food)], ['苦手な食べ物', esc(m.dislike_food)], ['趣味', esc(m.hobby)]
     ].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-    return `${head(esc(m.stage_name), esc(HK.groupLabel(DB, m)))}
+    const nameHtml = m.reading && m.reading.trim()
+      ? `<ruby>${esc(m.stage_name)}<rp>（</rp><rt>${esc(m.reading.trim())}</rt><rp>）</rp></ruby>` : esc(m.stage_name);
+    return `${head(nameHtml, esc(HK.groupLabel(DB, m)))}
       <div class="detail two rv"><div class="photo zoom">${m.photo ? img(m.photo) : ph('', m.stage_name)}</div>
       <div><dl class="prof">${dl}</dl>
         ${tagNames.length ? `<div class="chips" style="margin-top:14px">${tagNames.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
